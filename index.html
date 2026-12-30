@@ -16,6 +16,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     body {
       font-family: 'Hind Siliguri', 'Inter', sans-serif;
@@ -399,9 +400,12 @@
   <div id="invoiceModal" class="hidden fixed inset-0 z-[55] bg-black/60 flex items-center justify-center p-4">
     <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto p-6 sm:p-8">
       <div id="invoicePrintBody"></div>
-      <div class="no-print flex justify-end gap-2 mt-6 pt-4 border-t">
-        <button type="button" id="closeInvoiceBtn" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm font-semibold">বন্ধ করুন</button>
-        <button type="button" id="printInvoiceBtn" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">প্রিন্ট করুন</button>
+      <div class="no-print flex flex-wrap items-center justify-end gap-2 mt-6 pt-4 border-t">
+        <button type="button" id="downloadInvoiceBtn" class="px-4 py-2 rounded-lg bg-black hover:bg-slate-800 text-white text-xs sm:text-sm font-bold">↓ ডাউনলোড (PNG)</button>
+        <button type="button" id="shareInvWaBtn" class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-bold">WhatsApp শেয়ার</button>
+        <button type="button" id="shareInvMsgBtn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold">Messenger শেয়ার</button>
+        <button type="button" id="printInvoiceBtn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold">প্রিন্ট করুন</button>
+        <button type="button" id="closeInvoiceBtn" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs sm:text-sm font-semibold">বন্ধ করুন</button>
       </div>
     </div>
   </div>
@@ -1454,9 +1458,28 @@ updateGrand();
     loadRemoteSettings();
 
     
+    let currentInvoiceOrder = null;
+    function formatInvoiceText(o) {
+      const lines = (o.items || []).map(it => `• ${it.name} × ${it.qty} = ${fmt((it.price || 0) * (it.qty || 1))}`).join('\n');
+      return [
+        `🧾 *${state.settings.shop_name}* — ইনভয়েস`,
+        `অর্ডার নম্বর: ${o.invoice}`,
+        `কাস্টমার: ${o.customer}`,
+        `মোবাইল: ${o.phone}`,
+        `ঠিকানা: ${o.address} (${o.zone})`,
+        lines ? `পণ্য:\n${lines}` : '',
+        `সাবটোটাল: ${fmt(o.subtotal || o.total)}`,
+        `ডেলিভারি চার্জ: ${fmt(o.delivery || 0)}`,
+        `*সর্বমোট বিল: ${fmt(o.total)}*`,
+        `স্ট্যাটাস: ${o.status}`,
+        `হটলাইন: ${state.settings.phone}`
+      ].filter(Boolean).join('\n');
+    }
+
     function openInvoiceModal(idx) {
       const o = state.orders[idx];
       if (!o) return;
+      currentInvoiceOrder = o;
       const logo = state.settings.logo_url || DEFAULT_LOGO_URI;
       const itemsRows = (o.items || []).map(it =>
         `<tr class="border-t"><td class="py-2">${it.name}</td><td class="py-2 text-center">${it.qty}</td><td class="py-2 text-right">${fmt(it.price)}</td><td class="py-2 text-right font-semibold">${fmt((it.price || 0) * (it.qty || 1))}</td></tr>`
@@ -1495,6 +1518,47 @@ updateGrand();
 
     document.getElementById('closeInvoiceBtn').onclick = () => document.getElementById('invoiceModal').classList.add('hidden');
     document.getElementById('printInvoiceBtn').onclick = () => window.print();
+    document.getElementById('downloadInvoiceBtn').onclick = async () => {
+      if (!currentInvoiceOrder) return;
+      const el = document.getElementById('invoicePrintBody');
+      if (window.html2canvas) {
+        const canvas = await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+        const link = document.createElement('a');
+        link.download = `invoice-${currentInvoiceOrder.invoice}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        toast('ইনভয়েস ডাউনলোড হয়েছে! এবার WhatsApp বা Messenger-এ শেয়ার করুন।');
+      } else {
+        window.print();
+      }
+    };
+    document.getElementById('shareInvWaBtn').onclick = () => {
+      if (!currentInvoiceOrder) return;
+      const text = encodeURIComponent(formatInvoiceText(currentInvoiceOrder));
+      const phone = formatWaNumber(currentInvoiceOrder.phone);
+      window.open(`https://wa.me/${phone}?text=${text}`, '_blank', 'noopener');
+    };
+    document.getElementById('shareInvMsgBtn').onclick = async () => {
+      if (!currentInvoiceOrder) return;
+      const text = formatInvoiceText(currentInvoiceOrder);
+      try {
+        if (navigator.share && window.html2canvas) {
+          const el = document.getElementById('invoicePrintBody');
+          const canvas = await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          if (blob) {
+            const file = new File([blob], `invoice-${currentInvoiceOrder.invoice}.png`, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: `অর্ডার নম্বর ${currentInvoiceOrder.invoice}`, text, files: [file] });
+              return;
+            }
+          }
+        }
+      } catch (err) {}
+      try { await navigator.clipboard.writeText(text); } catch (e) {}
+      toast('ইনভয়েস কপি হয়েছে! Messenger-এ পেস্ট করে পাঠান।');
+      window.open('https://m.me/', '_blank', 'noopener');
+    };
 
     function exportOrdersCsv() {
       const rows = [['Invoice', 'Customer', 'Phone', 'Address', 'Zone', 'Subtotal', 'Delivery', 'Total', 'Status', 'Date']];
