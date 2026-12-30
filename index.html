@@ -335,7 +335,7 @@
           অ্যাডমিনে প্রবেশ করুন
         </button>
         <p class="text-[11px] text-center text-gray-500 pt-1">
-          ডিফল্ট আইডি: <strong class="text-gray-800">admin@businesspoint.com.bd</strong> | পাসওয়ার্ড: <strong class="text-gray-800">Admin@12345</strong>
+          Supabase → Authentication → Users-এ তৈরি করা ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন
         </p>
       </form>
     </div>
@@ -451,6 +451,8 @@
       })(),
       tempUploadedImg: null,
       tempUploadedVideo: null,
+      tempImageFile: null,
+      tempVideoFile: null,
       deliveryZones: [
         { id: 1, name: 'ঢাকার ভেতরে', charge: 70 },
         { id: 2, name: 'পার্শ্ববর্তী এলাকা', charge: 100 },
@@ -892,13 +894,25 @@
               <button type="submit" class="px-5 py-2.5 rounded-lg bg-black hover:bg-slate-800 text-white text-sm font-bold">লগইন তথ্য আপডেট করুন</button>
             </form>
           </div>`;
-        document.getElementById('adminZoneForm').onsubmit = (e) => {
+        document.getElementById('adminZoneForm').onsubmit = async (e) => {
           e.preventDefault();
+          const updates = [];
           box.querySelectorAll('[data-zone-inp]').forEach(inp => {
             const z = state.deliveryZones.find(x => x.id === Number(inp.getAttribute('data-zone-inp')));
-            if (z) z.charge = Math.max(0, Number(inp.value) || 0);
+            if (z) {
+              z.charge = Math.max(0, Number(inp.value) || 0);
+              updates.push({ id: z.id, name: z.name, charge: z.charge });
+            }
           });
-          toast('ডেলিভারি চার্জ আপডেট হয়েছে!');
+          if (sb) {
+            for (const u of updates) {
+              const { error } = await sb.from('delivery_zones').update({ charge: u.charge }).eq('id', u.id);
+              if (error) { toast('চার্জ সেভ ব্যর্থ: ' + error.message); return; }
+            }
+            toast('ডেলিভারি চার্জ স্থায়ীভাবে Supabase-এ সেভ হয়েছে!');
+          } else {
+            toast('ডেলিভারি চার্জ আপডেট হয়েছে!');
+          }
         };
         document.getElementById('adminCredsForm').onsubmit = (e) => {
           e.preventDefault();
@@ -1012,6 +1026,8 @@
     function openProductEdit(id) {
       state.tempUploadedImg = null;
       state.tempUploadedVideo = null;
+      state.tempImageFile = null;
+      state.tempVideoFile = null;
       const catSel = document.getElementById('peCat');
       catSel.innerHTML = CATEGORIES.filter(c => c.id !== 'all').map(c => `<option value="${c.id}">${c.name}</option>`).join('');
       const p = id ? state.products.find(x => x.id === id) : null;
@@ -1041,7 +1057,7 @@
       if (sb) {
         const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
         if (error) {
-          err.textContent = 'Supabase লগইন ব্যর্থ: ইমেইল বা পাসওয়ার্ড সঠিক নয়।';
+          err.textContent = 'Supabase লগইন ব্যর্থ: ' + (error.message || 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।');
           err.classList.remove('hidden');
           return;
         }
@@ -1080,6 +1096,7 @@
     document.getElementById('peImageFile').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      state.tempImageFile = file;
       const reader = new FileReader();
       reader.onload = (ev) => {
         state.tempUploadedImg = ev.target.result;
@@ -1091,6 +1108,7 @@
     document.getElementById('peVideoFile').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      state.tempVideoFile = file;
       const reader = new FileReader();
       reader.onload = (ev) => {
         state.tempUploadedVideo = ev.target.result;
@@ -1099,8 +1117,24 @@
       reader.readAsDataURL(file);
     });
 
-    document.getElementById('productEditForm').onsubmit = (e) => {
+    async function uploadMediaToSupabase(file, folder) {
+      if (!sb || !file) return null;
+      const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${folder}/${Date.now()}_${cleanName}`;
+      const { error } = await sb.storage.from('product-media').upload(path, file, { upsert: true });
+      if (error) {
+        toast('ফাইল আপলোড ব্যর্থ: ' + error.message);
+        return null;
+      }
+      const { data } = sb.storage.from('product-media').getPublicUrl(path);
+      return data ? data.publicUrl : null;
+    }
+
+    document.getElementById('productEditForm').onsubmit = async (e) => {
       e.preventDefault();
+      const saveBtn = e.target.querySelector('button[type="submit"]');
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'সেভ হচ্ছে...'; }
+
       const idVal = document.getElementById('peId').value;
       const payload = {
         name: document.getElementById('peName').value.trim(),
@@ -1112,24 +1146,62 @@
         desc: document.getElementById('peDesc').value.trim(),
         youtubeUrl: document.getElementById('peYoutubeUrl').value.trim()
       };
+
+      let finalImg = null;
+      let finalVideo = null;
+      if (sb) {
+        if (state.tempImageFile) finalImg = await uploadMediaToSupabase(state.tempImageFile, 'images');
+        if (state.tempVideoFile) finalVideo = await uploadMediaToSupabase(state.tempVideoFile, 'videos');
+      }
+
       if (idVal) {
         const p = state.products.find(x => x.id === Number(idVal));
         if (p) {
           Object.assign(p, payload);
-          if (state.tempUploadedImg) p.img = state.tempUploadedImg;
-          if (state.tempUploadedVideo) p.videoData = state.tempUploadedVideo;
+          if (finalImg) p.img = finalImg;
+          else if (state.tempUploadedImg) p.img = state.tempUploadedImg;
+          if (finalVideo) p.videoData = finalVideo;
+          else if (state.tempUploadedVideo) p.videoData = state.tempUploadedVideo;
+
+          if (sb && p.db_id) {
+            const { error } = await sb.from('products').update({
+              name: p.name, category: p.cat, brand: p.brand, stock: p.stock,
+              price: p.price, old_price: p.oldPrice, description: p.desc,
+              image_url: p.img, video_url: p.videoData || null, youtube_url: p.youtubeUrl || null
+            }).eq('id', p.db_id);
+            if (error) toast('Supabase আপডেট ব্যর্থ: ' + error.message);
+            else toast('প্রোডাক্ট স্থায়ীভাবে Supabase-এ আপডেট হয়েছে!');
+          } else {
+            toast('প্রোডাক্ট তথ্য, ছবি ও ভিডিও আপডেট হয়েছে!');
+          }
         }
-        toast('প্রোডাক্ট তথ্য, ছবি ও ভিডিও আপডেট হয়েছে!');
       } else {
-        const nextId = Math.max(0, ...state.products.map(x => x.id)) + 1;
-        state.products.unshift({
-          id: nextId, rating: 5.0, hot: true,
-          img: state.tempUploadedImg || state.products[0].img,
-          videoData: state.tempUploadedVideo || null,
-          ...payload
-        });
-        toast('নতুন প্রোডাক্ট সফলভাবে যুক্ত হয়েছে!');
+        const newImg = finalImg || state.tempUploadedImg || state.products[0]?.img || '';
+        const newVid = finalVideo || state.tempUploadedVideo || null;
+        if (sb) {
+          const { data: inserted, error } = await sb.from('products').insert([{
+            name: payload.name, category: payload.cat, brand: payload.brand,
+            stock: payload.stock, price: payload.price, old_price: payload.oldPrice,
+            description: payload.desc, image_url: newImg, video_url: newVid,
+            youtube_url: payload.youtubeUrl || null, rating: 5.0
+          }]).select().single();
+          if (error) {
+            toast('Supabase সেভ ব্যর্থ: ' + error.message);
+          } else if (inserted) {
+            state.products.unshift({
+              id: inserted.id, db_id: inserted.id, rating: Number(inserted.rating || 5.0),
+              hot: true, img: inserted.image_url, videoData: inserted.video_url, ...payload
+            });
+            toast('নতুন প্রোডাক্ট স্থায়ীভাবে Supabase-এ যুক্ত হয়েছে!');
+          }
+        } else {
+          const nextId = Math.max(0, ...state.products.map(x => x.id)) + 1;
+          state.products.unshift({ id: nextId, rating: 5.0, hot: true, img: newImg, videoData: newVid, ...payload });
+          toast('নতুন প্রোডাক্ট সফলভাবে যুক্ত হয়েছে!');
+        }
       }
+
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'সেভ করুন'; }
       document.getElementById('productEditModal').classList.add('hidden');
       renderProducts();
       renderAdmin();
@@ -1158,6 +1230,22 @@
       }
     }
     loadRemoteZones();
+    async function loadRemoteProducts() {
+      if (!sb) return;
+      const { data, error } = await sb.from('products').select('*').order('id', { ascending: false });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        state.products = data.map(r => ({
+          id: r.id, db_id: r.id, name: r.name, cat: r.category,
+          brand: r.brand || 'বিজনেস পয়েন্ট', price: Number(r.price),
+          oldPrice: Number(r.old_price || 0), stock: Number(r.stock || 0),
+          rating: Number(r.rating || 5.0), hot: true,
+          img: r.image_url || '', videoData: r.video_url || null,
+          youtubeUrl: r.youtube_url || '', desc: r.description || ''
+        }));
+        renderProducts();
+      }
+    }
+    loadRemoteProducts();
 
     // Init
     renderMenus();
