@@ -237,12 +237,8 @@
     </div>
 
     <!-- Floating WhatsApp & Scroll-to-top -->
-    <a id="floatingWaBtn" href="https://wa.me/8801716068854" target="_blank" rel="noopener" aria-label="WhatsApp"
-      class="no-print fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-green-500 hover:bg-green-600 text-white shadow-xl flex items-center justify-center font-bold text-xs transition">
-      WA
-    </a>
     <button id="scrollTopBtn" type="button" aria-label="উপরে যান"
-      class="no-print hidden fixed bottom-20 right-5 z-40 w-11 h-11 rounded-full bg-black text-white shadow-lg hover:bg-emerald-700 transition font-bold">
+      class="no-print hidden fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-black text-white shadow-lg hover:bg-emerald-700 transition font-bold">
       ↑
     </button>
 
@@ -1451,8 +1447,6 @@ updateGrand();
       if (fPhone) fPhone.textContent = 'হটলাইন: ' + s.phone;
       const fAddr = document.getElementById('footerAddress');
       if (fAddr) fAddr.textContent = s.address;
-      const waBtn = document.getElementById('floatingWaBtn');
-      if (waBtn) waBtn.href = 'https://wa.me/' + formatWaNumber(s.whatsapp);
       if (s.slider_1_url) { const i1 = document.getElementById('heroSlideImg1'); if (i1) i1.src = s.slider_1_url; }
       if (s.slider_2_url) { const i2 = document.getElementById('heroSlideImg2'); if (i2) i2.src = s.slider_2_url; }
     }
