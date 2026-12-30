@@ -465,7 +465,9 @@
         logo_url: '',
         fb_pixel_id: '',
         slider_1_url: '',
-        slider_2_url: ''
+        slider_2_url: '',
+        tg_bot_token: '',
+        tg_chat_id: ''
       },
       tempSlider1File: null,
       tempSlider2File: null,
@@ -812,6 +814,7 @@
         updateCartBadge();
         document.getElementById('thankYouDetails').innerHTML = `<p>ইনভয়েস আইডি: <strong>${inv}</strong></p><p>কাস্টমার: ${order.customer} (${order.phone})</p><p>মোট বিল: <strong class="text-emerald-700">${fmt(order.total)}</strong></p>`;
         trackFbEvent('Purchase', { currency: 'BDT', value: order.total });
+        sendTelegramOrderAlert(order);
         showView('thankyou');
         toast(sb ? 'অর্ডার ডাটাবেসে সেভ হয়েছে!' : 'অর্ডার সফলভাবে সম্পন্ন হয়েছে!');
       };
@@ -973,6 +976,14 @@
                   <label class="block text-xs font-semibold mb-1">Facebook Pixel ID (ঐচ্ছিক — বুস্ট/অ্যাড ট্র্যাকিংয়ের জন্য)</label>
                   <input id="setFbPixel" type="text" placeholder="যেমন: 123456789012345" value="${state.settings.fb_pixel_id || ''}" class="w-full px-3 py-2 border rounded-lg text-sm" />
                 </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Telegram Bot Token (ফ্রি অর্ডার অ্যালার্ট)</label>
+                  <input id="setTgToken" type="text" placeholder="123456:ABC-DEF..." value="${state.settings.tg_bot_token || ''}" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Telegram Chat ID</label>
+                  <input id="setTgChatId" type="text" placeholder="যেমন: 987654321" value="${state.settings.tg_chat_id || ''}" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                </div>
               </div>
               <div class="flex flex-wrap items-center gap-4 bg-gray-50 p-3 rounded-xl border">
                 <img id="setLogoPreview" src="${state.settings.logo_url || DEFAULT_LOGO_URI}" alt="Logo Preview" class="w-14 h-14 rounded-full object-contain bg-white border p-0.5" />
@@ -1082,7 +1093,9 @@
               logo_url: uploadedLogo || '',
               fb_pixel_id: (document.getElementById('setFbPixel')?.value || '').trim(),
               slider_1_url: uploadedS1,
-              slider_2_url: uploadedS2
+              slider_2_url: uploadedS2,
+              tg_bot_token: (document.getElementById('setTgToken')?.value || '').trim(),
+              tg_chat_id: (document.getElementById('setTgChatId')?.value || '').trim()
             };
             if (sb) {
               const { error } = await sb.from('site_settings').upsert({ id: 1, ...updated });
@@ -1186,6 +1199,7 @@
       document.getElementById('thankYouDetails').innerHTML = `<p>ইনভয়েস আইডি: <strong>${inv}</strong></p><p>কাস্টমার: ${order.customer}</p><p>মোট বিল: <strong class="text-emerald-700">${fmt(order.total)}</strong></p>`;
       e.target.reset();
       showView('thankyou');
+      sendTelegramOrderAlert(order);
       toast(sb ? 'অর্ডার ডাটাবেসে সেভ হয়েছে!' : 'অর্ডার সফলভাবে সম্পন্ন হয়েছে!');
     };
 
@@ -1461,7 +1475,9 @@
           logo_url: data.logo_url || '',
           fb_pixel_id: data.fb_pixel_id || '',
           slider_1_url: data.slider_1_url || '',
-          slider_2_url: data.slider_2_url || ''
+          slider_2_url: data.slider_2_url || '',
+          tg_bot_token: data.tg_bot_token || '',
+          tg_chat_id: data.tg_chat_id || ''
         };
         initFbPixel(state.settings.fb_pixel_id);
         applyBrandSettings();
@@ -1537,6 +1553,32 @@
     }
     function trackFbEvent(name, params) {
       if (window.fbq) window.fbq('track', name, params || {});
+    }
+
+    
+    async function sendTelegramOrderAlert(order) {
+      const token = (state.settings.tg_bot_token || '').trim();
+      const chatId = (state.settings.tg_chat_id || '').trim();
+      if (!token || !chatId) return;
+      const itemsText = (order.items || []).map(i => `• ${i.name} × ${i.qty} (৳${i.price * i.qty})`).join('\n');
+      const msg = [
+        `🛒 নতুন অর্ডার এসেছে! (${state.settings.shop_name})`,
+        `ইনভয়েস: ${order.invoice}`,
+        `কাস্টমার: ${order.customer}`,
+        `মোবাইল: ${order.phone}`,
+        `ঠিকানা: ${order.address} (${order.zone})`,
+        `পণ্য:\n${itemsText}`,
+        `মোট বিল: ৳${order.total} (Cash on Delivery)`
+      ].join('\n');
+      try {
+        await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: chatId, text: msg })
+        });
+      } catch (e) {
+        // Ignore network errors so checkout always completes cleanly
+      }
     }
 
     // Init
