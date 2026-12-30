@@ -115,25 +115,6 @@
           <div id="topCategoriesRow" class="flex gap-4 overflow-x-auto no-scrollbar pb-2"></div>
         </section>
 
-        <!-- 3 Promo Banners -->
-        <section class="max-w-7xl mx-auto px-3 sm:px-4 pb-8 grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-          <button type="button" data-cat-jump="Women's Fashion" class="text-left rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white p-5 transition shadow-sm">
-            <span class="text-xs font-semibold bg-red-600 px-2 py-0.5 rounded">হট ডিল</span>
-            <p class="font-bold text-lg mt-2">থ্রি-পিস ও শাড়িতে ছাড়</p>
-            <p class="text-xs text-emerald-100 mt-0.5">সর্বোচ্চ ২০% পর্যন্ত ডিসকাউন্ট</p>
-          </button>
-          <button type="button" data-nav="checkout" class="text-left rounded-xl bg-black hover:bg-slate-900 text-white p-5 transition shadow-sm">
-            <span class="text-xs font-semibold bg-emerald-600 px-2 py-0.5 rounded">দ্রুত ডেলিভারি</span>
-            <p class="font-bold text-lg mt-2">ঢাকার ভেতরে মাত্র ৳৭০</p>
-            <p class="text-xs text-gray-300 mt-0.5">ক্যাশ অন ডেলিভারি সারাদেশে</p>
-          </button>
-          <button type="button" data-nav="landing" class="text-left rounded-xl bg-red-600 hover:bg-red-700 text-white p-5 transition shadow-sm">
-            <span class="text-xs font-semibold bg-black/40 px-2 py-0.5 rounded">স্পেশাল অফার</span>
-            <p class="font-bold text-lg mt-2">এক পেজে দ্রুত অর্ডার</p>
-            <p class="text-xs text-red-100 mt-0.5">আমাদের ল্যান্ডিং অফার পেজ দেখুন</p>
-          </button>
-        </section>
-
         <!-- All Products Grid -->
         <section id="allProductsSection" class="max-w-7xl mx-auto px-3 sm:px-4 pb-10">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -179,7 +160,7 @@
       <div id="view-track" class="hidden max-w-lg mx-auto px-3 sm:px-4 py-10">
         <h1 class="text-2xl font-bold mb-4">অর্ডার ট্র্যাক করুন</h1>
         <form id="trackForm" class="space-y-3 bg-gray-50 border border-gray-200 rounded-xl p-5">
-          <input id="trackInvoice" type="text" placeholder="ইনভয়েস নম্বর (যেমন: BP-2026-1001)" required class="w-full px-4 py-2.5 border rounded-lg text-sm bg-white" />
+          <input id="trackInvoice" type="text" placeholder="ইনভয়েস নম্বর (যেমন: 1001)" required class="w-full px-4 py-2.5 border rounded-lg text-sm bg-white" />
           <input id="trackPhone" type="tel" placeholder="মোবাইল নম্বর" required class="w-full px-4 py-2.5 border rounded-lg text-sm bg-white" />
           <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">ট্র্যাক করুন</button>
         </form>
@@ -471,7 +452,6 @@
       },
       tempSlider1File: null,
       tempSlider2File: null,
-      couponApplied: false,
       tempLogoFile: null,
       search: '',
       adminTab: 'dashboard',
@@ -504,8 +484,8 @@
       ],
       cart: [],
       orders: [
-        { invoice: 'BP-2026-1001', customer: 'সাদিয়া আফরিন', phone: '01711223344', address: 'ধানমন্ডি, ঢাকা', zone: 'ঢাকার ভেতরে', items: [{ name: 'পান্না সবুজ এমব্রয়ডারি লন থ্রি-পিস', qty: 1, price: 2650 }], subtotal: 2650, delivery: 70, total: 2720, status: 'pending', date: 'আজ' },
-        { invoice: 'BP-2026-1002', customer: 'তানভীর আহমেদ', phone: '01822334455', address: 'আগ্রাবাদ, চট্টগ্রাম', zone: 'ঢাকার বাইরে', items: [{ name: 'মেরুন গোল্ডেন জামদানি মসলিন শাড়ি', qty: 1, price: 6800 }], subtotal: 6800, delivery: 120, total: 6920, status: 'in_courier', date: 'আজ' }
+        { invoice: '1001', customer: 'সাদিয়া আফরিন', phone: '01711223344', address: 'ধানমন্ডি, ঢাকা', zone: 'ঢাকার ভেতরে', items: [{ name: 'পান্না সবুজ এমব্রয়ডারি লন থ্রি-পিস', qty: 1, price: 2650 }], subtotal: 2650, delivery: 70, total: 2720, status: 'pending', date: 'আজ' },
+        { invoice: '1002', customer: 'তানভীর আহমেদ', phone: '01822334455', address: 'আগ্রাবাদ, চট্টগ্রাম', zone: 'ঢাকার বাইরে', items: [{ name: 'মেরুন গোল্ডেন জামদানি মসলিন শাড়ি', qty: 1, price: 6800 }], subtotal: 6800, delivery: 120, total: 6920, status: 'in_courier', date: 'আজ' }
       ]
     };
 
@@ -761,10 +741,6 @@
           <select id="coZone" class="w-full px-4 py-2.5 rounded-lg border text-sm bg-white">
             ${state.deliveryZones.map(z => `<option value="${z.id}">${z.name} — ${fmt(z.charge)}</option>`).join('')}
           </select>
-          <div class="flex gap-2">
-            <input id="coCouponInp" type="text" placeholder="কুপন কোড (যেমন: BP10)" class="flex-1 px-3 py-2 rounded-lg border text-xs bg-white uppercase" />
-            <button type="button" id="coCouponBtn" class="px-4 py-2 rounded-lg bg-black hover:bg-emerald-700 text-white text-xs font-bold">প্রয়োগ</button>
-          </div>
           <div class="bg-emerald-50 text-emerald-800 text-xs font-semibold px-3 py-2 rounded-lg">পেমেন্ট: Cash on Delivery (পণ্য হাতে পেয়ে পরিশোধ)</div>
           <div id="coGrandTotal" class="font-bold text-lg text-emerald-700"></div>
           <button type="submit" class="w-full py-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow">অর্ডার কনফার্ম করুন</button>
@@ -772,17 +748,10 @@
 
       const updateGrand = () => {
         const z = state.deliveryZones.find(x => x.id === Number(document.getElementById('coZone').value));
-        const disc = state.couponApplied ? Math.round(sub * 0.10) : 0;
-        const totalNow = (sub - disc) + (z ? z.charge : 0);
-        document.getElementById('coGrandTotal').textContent = `সর্বমোট বিল${disc ? ` (১০% ছাড় -${fmt(disc)})` : ''}: ${fmt(totalNow)}`;
+        const totalNow = sub + (z ? z.charge : 0);
+        document.getElementById('coGrandTotal').textContent = `সর্বমোট বিল (ডেলিভারি সহ): ${fmt(totalNow)}`;
       };
-      const cpBtn = document.getElementById('coCouponBtn');
-      if (cpBtn) cpBtn.onclick = () => {
-        const code = (document.getElementById('coCouponInp').value || '').trim().toUpperCase();
-        if (code === 'BP10') { state.couponApplied = true; updateGrand(); toast('কুপন BP10 প্রয়োগ হয়েছে — ১০% ছাড়!'); }
-        else { state.couponApplied = false; updateGrand(); toast('সঠিক কুপন কোড লিখুন (BP10)'); }
-      };
-      updateGrand();
+updateGrand();
       document.getElementById('coZone').onchange = updateGrand;
       body.querySelectorAll('[data-co-inc]').forEach(b => b.onclick = () => { const it = state.cart.find(x => x.id === Number(b.getAttribute('data-co-inc'))); if (it) it.qty++; updateCartBadge(); renderCheckout(); });
       body.querySelectorAll('[data-co-dec]').forEach(b => b.onclick = () => { const it = state.cart.find(x => x.id === Number(b.getAttribute('data-co-dec'))); if (it) { it.qty--; if (it.qty <= 0) state.cart = state.cart.filter(x => x.id !== it.id); } updateCartBadge(); renderCheckout(); });
@@ -790,12 +759,12 @@
       document.getElementById('checkoutForm').onsubmit = async (e) => {
         e.preventDefault();
         const z = state.deliveryZones.find(x => x.id === Number(document.getElementById('coZone').value));
-        const inv = 'BP-2026-' + Math.floor(1000 + Math.random() * 9000);
+        const inv = String(Math.floor(100000 + Math.random() * 900000));
         const order = {
           invoice: inv, customer: document.getElementById('coName').value.trim(),
           phone: document.getElementById('coPhone').value.trim(), address: document.getElementById('coAddress').value.trim(),
           zone: z.name, items: state.cart.map(i => ({ id: i.id, name: i.name, qty: i.qty, price: i.price })),
-          subtotal: sub - (state.couponApplied ? Math.round(sub * 0.10) : 0), delivery: z.charge, total: (sub - (state.couponApplied ? Math.round(sub * 0.10) : 0)) + z.charge, status: 'pending', date: 'আজ'
+          subtotal: sub, delivery: z.charge, total: sub + z.charge, status: 'pending', date: 'আজ'
         };
         if (sb) {
           const { error } = await sb.from('orders').insert([{
@@ -810,9 +779,8 @@
         }
         state.orders.unshift(order);
         state.cart = [];
-        state.couponApplied = false;
         updateCartBadge();
-        document.getElementById('thankYouDetails').innerHTML = `<p>ইনভয়েস আইডি: <strong>${inv}</strong></p><p>কাস্টমার: ${order.customer} (${order.phone})</p><p>মোট বিল: <strong class="text-emerald-700">${fmt(order.total)}</strong></p>`;
+        document.getElementById('thankYouDetails').innerHTML = `<p>অর্ডার নম্বর: <strong>${inv}</strong></p><p>কাস্টমার: ${order.customer} (${order.phone})</p><p>মোট বিল: <strong class="text-emerald-700">${fmt(order.total)}</strong></p>`;
         trackFbEvent('Purchase', { currency: 'BDT', value: order.total });
         sendTelegramOrderAlert(order);
         showView('thankyou');
@@ -843,7 +811,7 @@
           <div class="bg-white rounded-xl border shadow-sm p-5">
             <h3 class="font-bold mb-3">সর্বশেষ অর্ডারসমূহ</h3>
             <table class="w-full text-sm text-left">
-              <thead class="text-xs text-gray-500 border-b"><tr><th class="pb-2">ইনভয়েস</th><th class="pb-2">কাস্টমার</th><th class="pb-2">মোট</th><th class="pb-2">স্ট্যাটাস</th></tr></thead>
+              <thead class="text-xs text-gray-500 border-b"><tr><th class="pb-2">অর্ডার নম্বর</th><th class="pb-2">কাস্টমার</th><th class="pb-2">মোট</th><th class="pb-2">স্ট্যাটাস</th></tr></thead>
               <tbody class="divide-y">${state.orders.slice(0, 5).map(o => `<tr><td class="py-2 font-semibold">${o.invoice}</td><td class="py-2">${o.customer}</td><td class="py-2">${fmt(o.total)}</td><td class="py-2"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">${o.status}</span></td></tr>`).join('')}</tbody>
             </table>
           </div>`;
@@ -861,7 +829,7 @@
           </div>
           <div class="bg-white rounded-xl border shadow-sm p-5 overflow-x-auto">
             <table class="w-full text-sm text-left min-w-[600px]">
-              <thead class="text-xs text-gray-500 border-b"><tr><th class="pb-2">ইনভয়েস</th><th class="pb-2">কাস্টমার</th><th class="pb-2">মোবাইল</th><th class="pb-2">মোট</th><th class="pb-2">স্ট্যাটাস পরিবর্তন</th><th class="pb-2">প্রিন্ট</th></tr></thead>
+              <thead class="text-xs text-gray-500 border-b"><tr><th class="pb-2">অর্ডার নম্বর</th><th class="pb-2">কাস্টমার</th><th class="pb-2">মোবাইল</th><th class="pb-2">মোট</th><th class="pb-2">স্ট্যাটাস পরিবর্তন</th><th class="pb-2">প্রিন্ট</th></tr></thead>
               <tbody class="divide-y">
                 ${state.orders.map((o, idx) => `
                   <tr>
@@ -1173,7 +1141,7 @@
         o = state.orders.find(x => x.invoice === inv && x.phone === ph);
       }
       document.getElementById('trackResult').innerHTML = o
-        ? `<div class="border rounded-xl p-5 bg-emerald-50 space-y-1 text-sm"><p><strong>ইনভয়েস:</strong> ${o.invoice}</p><p><strong>স্ট্যাটাস:</strong> <span class="font-bold text-emerald-800">${o.status}</span></p><p><strong>মোট বিল:</strong> ${fmt(o.total)}</p></div>`
+        ? `<div class="border rounded-xl p-5 bg-emerald-50 space-y-1 text-sm"><p><strong>অর্ডার নম্বর:</strong> ${o.invoice}</p><p><strong>স্ট্যাটাস:</strong> <span class="font-bold text-emerald-800">${o.status}</span></p><p><strong>মোট বিল:</strong> ${fmt(o.total)}</p></div>`
         : `<p class="text-red-600 text-sm font-semibold">দুঃখিত, এই তথ্যে কোনো অর্ডার পাওয়া যায়নি।</p>`;
     };
 
@@ -1182,8 +1150,8 @@
       const z = state.deliveryZones.find(x => x.id === Number(document.getElementById('lpZone').value));
       const qty = Number(document.getElementById('lpQty').value) || 1;
       const sub = 2650 * qty;
-      const inv = 'BP-2026-' + Math.floor(1000 + Math.random() * 9000);
-      const order = { invoice: inv, customer: document.getElementById('lpName').value.trim(), phone: document.getElementById('lpPhone').value.trim(), address: document.getElementById('lpAddress').value.trim(), zone: z.name, items: [{ name: 'পান্না সবুজ এমব্রয়ডারি লন থ্রি-পিস', qty, price: 2650 }], subtotal: sub - (state.couponApplied ? Math.round(sub * 0.10) : 0), delivery: z.charge, total: (sub - (state.couponApplied ? Math.round(sub * 0.10) : 0)) + z.charge, status: 'pending', date: 'আজ' };
+      const inv = String(Math.floor(100000 + Math.random() * 900000));
+      const order = { invoice: inv, customer: document.getElementById('lpName').value.trim(), phone: document.getElementById('lpPhone').value.trim(), address: document.getElementById('lpAddress').value.trim(), zone: z.name, items: [{ name: 'পান্না সবুজ এমব্রয়ডারি লন থ্রি-পিস', qty, price: 2650 }], subtotal: sub, delivery: z.charge, total: sub + z.charge, status: 'pending', date: 'আজ' };
       if (sb) {
         const { error } = await sb.from('orders').insert([{
           invoice: order.invoice, customer: order.customer, phone: order.phone,
@@ -1196,7 +1164,7 @@
         }
       }
       state.orders.unshift(order);
-      document.getElementById('thankYouDetails').innerHTML = `<p>ইনভয়েস আইডি: <strong>${inv}</strong></p><p>কাস্টমার: ${order.customer}</p><p>মোট বিল: <strong class="text-emerald-700">${fmt(order.total)}</strong></p>`;
+      document.getElementById('thankYouDetails').innerHTML = `<p>অর্ডার নম্বর: <strong>${inv}</strong></p><p>কাস্টমার: ${order.customer}</p><p>মোট বিল: <strong class="text-emerald-700">${fmt(order.total)}</strong></p>`;
       e.target.reset();
       showView('thankyou');
       sendTelegramOrderAlert(order);
@@ -1503,7 +1471,7 @@
             </div>
           </div>
           <div class="text-right text-xs sm:text-sm">
-            <p class="font-bold">INVOICE: ${o.invoice}</p>
+            <p class="font-bold">অর্ডার নম্বর: ${o.invoice}</p>
             <p class="text-gray-500">${o.date || 'আজ'}</p>
             <p class="font-bold text-emerald-700 uppercase">${o.status}</p>
           </div>
@@ -1563,7 +1531,7 @@
       const itemsText = (order.items || []).map(i => `• ${i.name} × ${i.qty} (৳${i.price * i.qty})`).join('\n');
       const msg = [
         `🛒 নতুন অর্ডার এসেছে! (${state.settings.shop_name})`,
-        `ইনভয়েস: ${order.invoice}`,
+        `অর্ডার নম্বর: ${order.invoice}`,
         `কাস্টমার: ${order.customer}`,
         `মোবাইল: ${order.phone}`,
         `ঠিকানা: ${order.address} (${order.zone})`,
