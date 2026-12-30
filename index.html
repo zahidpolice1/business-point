@@ -399,7 +399,7 @@
   <!-- PRINTABLE INVOICE MODAL -->
   <div id="invoiceModal" class="hidden fixed inset-0 z-[55] bg-black/60 flex items-center justify-center p-4">
     <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto p-6 sm:p-8">
-      <div id="invoicePrintBody"></div>
+      <div id="invoicePrintBody" class="bg-white p-6 sm:p-8 rounded-xl"></div>
       <div class="no-print flex flex-wrap items-center justify-end gap-2 mt-6 pt-4 border-t">
         <button type="button" id="downloadInvoiceBtn" class="px-4 py-2 rounded-lg bg-black hover:bg-slate-800 text-white text-xs sm:text-sm font-bold">↓ ডাউনলোড (PNG)</button>
         <button type="button" id="shareInvWaBtn" class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-bold">WhatsApp শেয়ার</button>
@@ -1485,7 +1485,7 @@ updateGrand();
         `<tr class="border-t"><td class="py-2">${it.name}</td><td class="py-2 text-center">${it.qty}</td><td class="py-2 text-right">${fmt(it.price)}</td><td class="py-2 text-right font-semibold">${fmt((it.price || 0) * (it.qty || 1))}</td></tr>`
       ).join('');
       document.getElementById('invoicePrintBody').innerHTML = `
-        <div class="flex justify-between items-start border-b pb-4 mb-5">
+        <div class="flex justify-between items-start gap-4 border-b pb-4 mb-5">
           <div class="flex items-center gap-3">
             ${logo ? `<img src="${logo}" class="w-12 h-12 rounded-full object-contain border" />` : ''}
             <div>
@@ -1508,7 +1508,7 @@ updateGrand();
           <thead class="bg-gray-100"><tr><th class="p-2 text-left">পণ্য</th><th class="p-2 text-center">পরিমাণ</th><th class="p-2 text-right">দর</th><th class="p-2 text-right">মোট</th></tr></thead>
           <tbody>${itemsRows || `<tr><td colspan="4" class="p-3 text-center text-gray-400">আইটেম বিবরণ নেই</td></tr>`}</tbody>
         </table>
-        <div class="text-sm text-right space-y-1">
+        <div class="text-sm text-right space-y-1 pr-1 pb-2">
           <p>সাবটোটাল: <strong>${fmt(o.subtotal || o.total)}</strong></p>
           <p>ডেলিভারি চার্জ: <strong>${fmt(o.delivery || 0)}</strong></p>
           <p class="text-lg font-bold text-emerald-700 pt-2 border-t">সর্বমোট বিল: ${fmt(o.total)}</p>
@@ -1518,16 +1518,44 @@ updateGrand();
 
     document.getElementById('closeInvoiceBtn').onclick = () => document.getElementById('invoiceModal').classList.add('hidden');
     document.getElementById('printInvoiceBtn').onclick = () => window.print();
+    async function renderInvoiceCanvas() {
+      const src = document.getElementById('invoicePrintBody');
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;width:720px;background:#ffffff;padding:40px;box-sizing:border-box;font-family:"Hind Siliguri","Inter",sans-serif;color:#111827;';
+      wrap.innerHTML = src.innerHTML;
+      document.body.appendChild(wrap);
+      try {
+        const raw = await window.html2canvas(wrap, {
+          scale: 2,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: 900
+        });
+        const pad = 48;
+        const out = document.createElement('canvas');
+        out.width = raw.width + pad * 2;
+        out.height = raw.height + pad * 2;
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.drawImage(raw, pad, pad);
+        return out;
+      } finally {
+        wrap.remove();
+      }
+    }
+
     document.getElementById('downloadInvoiceBtn').onclick = async () => {
       if (!currentInvoiceOrder) return;
-      const el = document.getElementById('invoicePrintBody');
       if (window.html2canvas) {
-        const canvas = await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+        const canvas = await renderInvoiceCanvas();
         const link = document.createElement('a');
         link.download = `invoice-${currentInvoiceOrder.invoice}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
-        toast('ইনভয়েস ডাউনলোড হয়েছে! এবার WhatsApp বা Messenger-এ শেয়ার করুন।');
+        toast('সম্পূর্ণ ইনভয়েস ডাউনলোড হয়েছে!');
       } else {
         window.print();
       }
@@ -1543,8 +1571,7 @@ updateGrand();
       const text = formatInvoiceText(currentInvoiceOrder);
       try {
         if (navigator.share && window.html2canvas) {
-          const el = document.getElementById('invoicePrintBody');
-          const canvas = await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+          const canvas = await renderInvoiceCanvas();
           const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
           if (blob) {
             const file = new File([blob], `invoice-${currentInvoiceOrder.invoice}.png`, { type: 'image/png' });
