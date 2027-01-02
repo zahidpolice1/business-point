@@ -44,6 +44,75 @@
     @media print {
       .no-print { display: none !important; }
     }
+  
+    @property --bp-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+    @keyframes bpGlowSpin {
+      to { --bp-angle: 360deg; }
+    }
+    .bp-glow-wrap {
+      position: relative;
+      border-radius: 14px;
+      padding: 2.5px;
+      background: transparent;
+      transition: transform 0.28s ease;
+    }
+    .bp-glow-wrap::before,
+    .bp-glow-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      background: conic-gradient(
+        from var(--bp-angle),
+        #ff2e93,
+        #38bdf8,
+        #00f5d4,
+        #a855f7,
+        #ff2e93
+      );
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .bp-glow-wrap::before {
+      z-index: 0;
+    }
+    .bp-glow-wrap::after {
+      z-index: -1;
+      inset: -3px;
+      filter: blur(14px);
+    }
+    .bp-glow-wrap:hover {
+      transform: translateY(-2px);
+      z-index: 10;
+    }
+    .bp-glow-wrap:hover::before {
+      opacity: 1;
+      animation: bpGlowSpin 2.4s linear infinite;
+    }
+    .bp-glow-wrap:hover::after {
+      opacity: 0.78;
+      animation: bpGlowSpin 2.4s linear infinite;
+    }
+    .bp-glow-inner {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.28s ease;
+    }
+    .bp-glow-wrap:hover .bp-glow-inner {
+      border-color: transparent;
+    }
   </style>
 </head>
 <body class="bg-white text-gray-900">
@@ -75,7 +144,6 @@
         <!-- Right Controls -->
         <div class="order-2 md:order-3 flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
           <button type="button" data-nav="track" class="hover:text-emerald-400 transition whitespace-nowrap">Track Order</button>
-          <button type="button" data-nav="landing" class="hidden sm:inline-block hover:text-emerald-400 transition whitespace-nowrap">অফার পেজ</button>
           <button type="button" data-nav="admin" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-semibold transition whitespace-nowrap">
             অ্যাডমিন
           </button>
@@ -584,7 +652,7 @@
     function cardHTML(p) {
       const d = discPct(p);
       return `
-        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg transition flex flex-col">
+        <div class="bp-glow-wrap"><div class="bp-glow-inner">
           <div class="relative aspect-[3/4] bg-gray-50 overflow-hidden cursor-pointer" data-open-prod="${p.id}">
             <img src="${p.img}" alt="${p.name}" class="w-full h-full object-cover hover:scale-105 transition duration-500" />
             ${d > 0 ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded shadow">-${d}%</span>` : ''}
@@ -600,7 +668,7 @@
               <button type="button" data-cart="${p.id}" class="w-full py-1.5 rounded-lg border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-xs font-semibold transition">কার্টে যোগ করুন</button>
             </div>
           </div>
-        </div>`;
+        </div></div>`;
     }
 
     function wireProductButtons(container) {
